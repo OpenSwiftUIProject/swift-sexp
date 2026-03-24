@@ -1,0 +1,38 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Kyle <kyle201817146@gmail.com>
+Date: Mon, 24 Mar 2025 00:00:00 +0800
+Subject: [PATCH] Update permission control
+
+---
+ Sources/OpenSwiftUICore/Util/SExpPrinter.swift | 14 +++++++-------
+ 1 file changed, 7 insertions(+), 7 deletions(-)
+
+diff --git a/Sources/OpenSwiftUICore/Util/SExpPrinter.swift b/Sources/OpenSwiftUICore/Util/SExpPrinter.swift
+index 0000000..0000001 100644
+--- a/Sources/OpenSwiftUICore/Util/SExpPrinter.swift
++++ b/Sources/OpenSwiftUICore/Util/SExpPrinter.swift
+@@ -1,11 +1,11 @@
+-package struct SExpPrinter {
++public struct SExpPrinter {
+     var output: String
+     var depth: Int
+-    package internal(set) var indent: String
++    public internal(set) var indent: String
+
+-    package init(tag: String, singleLine: Bool = false) {
++    public init(tag: String, singleLine: Bool = false) {
+@@ -13,19 +13,19 @@
+-    package mutating func end() -> String {
++    public mutating func end() -> String {
+@@ -19,7 +19,7 @@
+-    package mutating func print(_ string: String, newline: Bool = true) {
++    public mutating func print(_ string: String, newline: Bool = true) {
+@@ -27,7 +27,7 @@
+-    package mutating func newline() {
++    public mutating func newline() {
+@@ -34,7 +34,7 @@
+-    package mutating func push(_ tag: String) {
++    public mutating func push(_ tag: String) {
+@@ -42,7 +42,7 @@
+-    package mutating func pop() {
++    public mutating func pop() {
