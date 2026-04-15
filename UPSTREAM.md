@@ -10,8 +10,8 @@ mapping (approved by the user).
 
 | Key          | URL                                                   | Default ref | Last synced commit                          | Last synced date |
 |--------------|-------------------------------------------------------|-------------|---------------------------------------------|------------------|
-| OpenSwiftUI  | https://github.com/OpenSwiftUIProject/OpenSwiftUI.git | main        | 3afd6642bb51500ea3edea03de744b1eb3942308    | 2025-03-24       |
-| OpenGestures | https://github.com/OpenSwiftUIProject/OpenGestures.git| main        | _pending first sync_                        | _pending_        |
+| OpenSwiftUI  | https://github.com/OpenSwiftUIProject/OpenSwiftUI.git | main        | 8b4076e7149b347b2aa09116ed3d1b18d48a1be6    | 2026-04-16       |
+| OpenGestures | https://github.com/OpenSwiftUIProject/OpenGestures.git| main        | 7ed2c4ac226d62c9814392c6b213c52c7b10c03b    | 2026-04-16       |
 
 ## File mappings
 
