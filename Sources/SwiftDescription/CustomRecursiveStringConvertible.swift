@@ -6,49 +6,99 @@ import Foundation
 
 // MARK: - CustomRecursiveStringConvertible
 
+/// A type that can render itself as an XML-shaped recursive description.
+///
+/// Conforming types are rendered as nested elements with sorted attributes.
+/// Leaf nodes render as self-closing tags (`<Name attr="value" />`); nodes
+/// with children render with opening and closing tags. Use
+/// ``recursiveDescription`` to obtain the rendered string.
+///
+/// ```swift
+/// struct View: CustomRecursiveStringConvertible {
+///     var descriptionName: String { "View" }
+///     var descriptionAttributes: [(name: String, value: String)] {
+///         [("alpha", "1.0")]
+///     }
+/// }
+///
+/// print(View().recursiveDescription)
+/// // <View alpha="1.0" />
+/// ```
 public protocol CustomRecursiveStringConvertible {
+    /// The tag name used when rendering this value. Defaults to the
+    /// unqualified type name.
     var descriptionName: String { get }
 
+    /// Attribute name/value pairs to render on this value's tag. Attributes
+    /// are sorted by name and XML-escaped when rendered.
     var descriptionAttributes: [(name: String, value: String)] { get }
 
+    /// The set of ``DefaultDescriptionAttribute`` names this value opts into
+    /// when constructing its attribute list. Defaults to
+    /// ``DefaultDescriptionAttribute/all``.
     var defaultDescriptionAttributes: Set<DefaultDescriptionAttribute> { get }
 
+    /// Nested values rendered beneath this one as XML children.
     var descriptionChildren: [any CustomRecursiveStringConvertible] { get }
 
+    /// When `true`, this value is skipped while rendering a parent's
+    /// children. Defaults to `false`.
     var hideFromDescription: Bool { get }
 }
 
 extension CustomRecursiveStringConvertible {
+    /// Default: all of ``DefaultDescriptionAttribute/all``.
     public var defaultDescriptionAttributes: Set<DefaultDescriptionAttribute> {
         DefaultDescriptionAttribute.all
     }
 
+    /// Default: no children.
     public var descriptionChildren: [any CustomRecursiveStringConvertible] {
         []
     }
 
+    /// Default: `false`.
     public var hideFromDescription: Bool {
        false
     }
 }
 
 extension CustomRecursiveStringConvertible {
+    /// Default: the unqualified type name derived by ``recursiveDescriptionName(_:)``.
     public var descriptionName: String {
         recursiveDescriptionName(Self.self)
     }
 
+    /// Default: an empty attribute list.
     public var descriptionAttributes: [(name: String, value: String)] {
         []
     }
 
+    /// A multi-line XML-shaped description starting at this value.
     public var recursiveDescription: String {
         _recursiveDescription(indent: 0, rounded: false)
     }
 
+    /// A multi-line XML-shaped description where numeric attribute values
+    /// are quantized to 1/256 and tuples of four numbers tagged with
+    /// "color" are replaced by a named color when they match.
     public var roundedRecursiveDescription: String {
         _recursiveDescription(indent: 0, rounded: true)
     }
 
+    /// Renders the recursive description with an explicit indent level.
+    ///
+    /// This is the underlying implementation shared by
+    /// ``recursiveDescription`` and ``roundedRecursiveDescription``. The
+    /// leading underscore is preserved for source-level compatibility with
+    /// the original OpenSwiftUICore API and to indicate that callers should
+    /// prefer the property accessors above.
+    ///
+    /// - Parameters:
+    ///   - indent: Starting indent level, in units of four spaces.
+    ///   - rounded: When `true`, apply ``Swift/Sequence/roundedAttributes()``
+    ///     to each node's attributes.
+    /// - Returns: The rendered description, terminated by a newline.
     public func _recursiveDescription(
         indent: Int,
         rounded: Bool
@@ -89,6 +139,10 @@ extension CustomRecursiveStringConvertible {
         }
     }
 
+    /// Attributes emitted on the root element only.
+    ///
+    /// Default: an empty list. Types can override this to inject
+    /// environment-level context that should not appear on nested children.
     public var topLevelAttributes: [(name: String, value: String)] {
         []
     }
@@ -96,16 +150,31 @@ extension CustomRecursiveStringConvertible {
 
 // MARK: - BridgeStringConvertible
 
+/// A type that forwards recursive description of a bridged representation.
+///
+/// Use this when a wrapper type needs to publish a description derived from
+/// some inner, already-``CustomRecursiveStringConvertible`` children —
+/// typically across an Obj-C / Swift or framework bridge.
 public protocol BridgeStringConvertible {
+    /// The bridged child values to include in a recursive description.
     var bridgeDescriptionChildren: [any CustomRecursiveStringConvertible] { get }
 }
 
 extension BridgeStringConvertible {
+    /// Default: no bridged children.
     public var bridgeDescriptionChildren: [any CustomRecursiveStringConvertible] { [] }
 }
 
 // MARK: - recursiveDescriptionName
 
+/// Returns the unqualified, generic-stripped name of `type`.
+///
+/// - Removes a leading `(` and the module qualifier (`(Module in
+///   _abc).Type` → `Type`).
+/// - Removes a trailing generic parameter list (`Array<Int>` → `Array`).
+///
+/// - Parameter type: The type to describe.
+/// - Returns: The short type name suitable for a description tag.
 public func recursiveDescriptionName(_ type: any Any.Type) -> String {
     var name = "\(type)"
     if name.first == "(" {
@@ -124,6 +193,15 @@ public func recursiveDescriptionName(_ type: any Any.Type) -> String {
 // MARK: - String + Extension
 
 extension String {
+    /// Parses a parenthesized tuple literal of `Double` values.
+    ///
+    /// Accepts forms such as `"(1.0, 2.0)"`, `"(x: 1.0, y: 2.0)"`, and
+    /// mixed-label variants. Whitespace around elements and labels is
+    /// trimmed. An element without a label uses an empty `label` string.
+    ///
+    /// - Returns: An array of `(label, value)` pairs, or `nil` when the
+    ///   input is not wrapped in `(...)` or any element fails to parse as
+    ///   `Double`. Returns an empty array for `"()"`.
     public func tupleOfDoubles() -> [(label: String, value: Double)]? {
         guard let first, first == "(",
               let last, last == ")"
@@ -160,6 +238,11 @@ extension String {
         return zip(labels, doubles).map { (label: $0, value: $1) }
     }
 
+    /// Returns a copy with XML-reserved characters replaced by their
+    /// numeric-character-reference escapes.
+    ///
+    /// Escapes `"`, `&`, `'`, `<`, and `>`; replaces newline (`\n`) and
+    /// carriage return (`\r`) with their backslash-escaped forms.
     public func escapeXML() -> String {
         var result = ""
         result.reserveCapacity(count)
@@ -182,6 +265,19 @@ extension String {
 // MARK: - Sequence.roundedAttributes
 
 extension Sequence where Element == (name: String, value: String) {
+    /// Returns a copy of the attribute list with numeric values quantized
+    /// to 1/256 and RGBA color tuples replaced by their named color when
+    /// matched.
+    ///
+    /// - Scalar values parseable as `Double` are rounded to the nearest
+    ///   multiple of `1/256`.
+    /// - Tuples of `Double`s (e.g., `"(x: 10.12, y: 20.98)"`) have each
+    ///   component rounded and are reformatted.
+    /// - Four-element tuples on an attribute whose name contains `"color"`
+    ///   (case-insensitive) are additionally matched against the built-in
+    ///   named colors (`"red"`, `"clear"`, `"system-red"`, etc.). A match
+    ///   replaces the tuple with the color name.
+    /// - Non-numeric values are returned unchanged.
     public func roundedAttributes() -> [(name: String, value: String)] {
         map { (name, value) in
             if let doubleValue = Double(value) {
@@ -263,6 +359,16 @@ func colorNameForColorComponents(_ r: Float, _ g: Float, _ b: Float, _ a: Float)
 public import OpenSwiftUICore
 
 extension Color.Resolved {
+    /// The name of this resolved color when it matches a built-in named
+    /// color (after quantizing each component to the nearest 1/256); `nil`
+    /// otherwise.
+    ///
+    /// Recognized names include `"clear"`, `"black"`, `"white"`, `"gray"`,
+    /// `"red"`, `"green"`, `"blue"`, `"yellow"`, `"teal"`, `"purple"`,
+    /// `"orange"`, `"indigo"`, `"pink"`, `"brown"`, `"system-red"`,
+    /// `"system-red-dark"`, and `"placeholder-text"`.
+    ///
+    /// Available only when the `OpenSwiftUI` package trait is enabled.
     public var name: String? {
         @inline(__always)
         func quantize(_ value: Float) -> Float {
@@ -281,6 +387,13 @@ public import SwiftUI
 
 @available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
 extension Color.ResolvedHDR {
+    /// The name of this resolved HDR color when it matches a built-in
+    /// named color (after quantizing each component to the nearest 1/256);
+    /// `nil` otherwise.
+    ///
+    /// Available on Apple platforms with SwiftUI 7.0+ (iOS 26 / macOS 26 /
+    /// tvOS 26 / watchOS 26 / visionOS 26) when the `OpenSwiftUI` package
+    /// trait is disabled.
     public var name: String? {
         @inline(__always)
         func quantize(_ value: Float) -> Float {
