@@ -11,7 +11,7 @@ jobs:
     name: Execute tests on Ubuntu
     strategy:
       matrix:
-        swift_version: ["6.0.1"]
+        swift_version: ["6.1"]
     runs-on: ubuntu-22.04
     container: swift:${{ matrix.swift_version }}-jammy
     steps:
